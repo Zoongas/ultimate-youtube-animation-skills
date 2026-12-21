@@ -26,7 +26,7 @@ The project gets its own copy of `kit/`. Copy your changes back into `skills/ani
 - **A new shape** in `shapes`, such as a cloud, a tree or a speech bubble.
 - **Another subtitle or timing format** in `align.mjs`.
 - **A new example film.** Keep it under 20 seconds, with an original character and story.
-- **Reports from Windows and macOS.** It has only been run on Linux so far.
+- **Reports from your own computer,** especially one with a graphics card. How long did ten seconds of film take to render?
 
 ## What a change needs
 

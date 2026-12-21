@@ -10,24 +10,34 @@ permissions:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu, windows, macos]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - name: Install ffmpeg
+      - name: Install ffmpeg on Linux
+        if: runner.os == 'Linux'
         run: sudo apt-get update -q && sudo apt-get install -yq ffmpeg
+      - name: Install ffmpeg on Windows
+        if: runner.os == 'Windows'
+        run: choco install ffmpeg -y --no-progress
+      - name: Install ffmpeg on Mac
+        if: runner.os == 'macOS'
+        run: brew install ffmpeg
       - name: Tests
         run: node --test tests/*.test.mjs
       - name: The example film has no problems
-        run: |
-          node skills/animated-video/kit/new.mjs /tmp/sock --from examples/lost-sock
-          cd /tmp/sock && node kit/check.mjs . --sheet sheet.jpg
+        run: node skills/animated-video/kit/new.mjs try-sock --from examples/lost-sock && cd try-sock && node kit/check.mjs . --sheet sheet.jpg
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: contact-sheet
-          path: /tmp/sock/sheet.jpg
+          name: contact-sheet-${{ matrix.os }}
+          path: try-sock/sheet.jpg
           if-no-files-found: ignore

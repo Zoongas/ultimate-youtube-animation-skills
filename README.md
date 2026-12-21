@@ -96,7 +96,7 @@ film.scene("drop", { line: 1, look: "arcade" }, (stage) => {
 - **It's slow without a graphics card.** The 12.8-second clip took five minutes at 1080p on a two-core machine. Checking it takes about a minute.
 - **It doesn't make voices or music.** Bring your own recording. It reads timings from ElevenLabs, Whisper, `.srt` and `.vtt`, and it can plan with estimated timing until you have one.
 - **Fonts change the layout.** It uses Inter if you have it, then your system's own font. Run the check on the computer that renders the video.
-- **What's been tested:** Linux, with Chrome 158 and no graphics card. The Windows and macOS paths are written but nobody has run them yet, and the voice timing has only been tested with sample files, not a real recording. [Reports are welcome.](https://github.com/Zoongas/ultimate-youtube-animation-skills/issues)
+- **What's been tested:** every change runs on Windows, macOS and Linux, on GitHub's machines. It hasn't been tried on a computer with a graphics card, and the voice timing has only been tested with sample files, not a real recording. [Reports are welcome.](https://github.com/Zoongas/ultimate-youtube-animation-skills/issues)
 
 ## Contributing
 
