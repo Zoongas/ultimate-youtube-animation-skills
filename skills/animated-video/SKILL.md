@@ -35,9 +35,22 @@ Each step is cheap to change until the next one starts, so don't skip ahead.
 4. **Get timing:** `node kit/cues.mjs`. It estimates until there is a real recording (see `voice-sync`).
 5. **Build one scene at a time** in `film.js` (see `scene-3d`, `character`). After each one, look at it: `node kit/render.mjs . --still 3.5 --out look.png`, then open the image.
 6. **Check:** `node kit/check.mjs . --sheet sheet.jpg`. Fix every error, then open the sheet and judge it with your own eyes (see `video-check`).
-7. **Render:** `node kit/render.mjs`. It picks up `voice.mp3` if there is one.
+7. **Render:** `node kit/render.mjs`. It mixes in `voice.mp3`, if there is one, and every sound effect.
 8. **Check the file:** `node kit/check.mjs . --file film.mp4`.
 9. **Offer the rest:** a thumbnail (`thumbnail-3d`) and a vertical cut (`shorts-cut`). Give the person `captions.srt` to upload with the video.
+
+## Sound effects
+
+A sound on every landing, click and cut does more for a video than another title. Put the files in the project and place them inside a scene:
+
+```js
+stage.sound("sounds/thud.wav", { at: 1.2, volume: 0.6 }); // at: seconds into this scene
+film.sound("music.mp3", { volume: 0.12 });                // for the whole film
+```
+
+Use the same number for the sound and the movement, so they can't drift apart: `const LAND = 1.2`. If the loud part comes later in the file, say how far with `sync: 0.08`. Keep effects under the voice, at about 0.3 to 0.7.
+
+Only use sounds the person has the right to publish. [SFX Kit](https://github.com/wyzowl/sfx-kit) has 320 public domain ones, and its `sounds.json` lists the `sync` for each.
 
 ## What makes it good
 

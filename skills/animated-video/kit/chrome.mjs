@@ -61,12 +61,19 @@ export async function openFilm(folder, { width, height }) {
 		"--disable-background-networking", "--disable-component-update", "--disable-sync", "--disable-extensions",
 		"--hide-scrollbars", "--mute-audio", "--force-color-profile=srgb", "--force-device-scale-factor=1",
 		"--enable-unsafe-swiftshader", // still works on machines without a graphics card
-		`--window-size=${width},${height}`, "about:blank",
+		// the picture gets its real size further down; a tiny window never draws anything
+		`--window-size=${Math.max(width, 800)},${Math.max(height, 600)}`, "about:blank",
 	];
 	if (process.getuid?.() === 0) {
 		flags.unshift("--no-sandbox"); // Chrome refuses to start as root otherwise (containers, CI)
 	}
 	const chrome = spawn(findChrome(), flags, { stdio: ["ignore", "ignore", "pipe"] });
+	// don't leave a hidden Chrome running if this gets stopped half way
+	const stopped = () => {
+		chrome.kill();
+		process.exit(1);
+	};
+	process.once("SIGINT", stopped).once("SIGTERM", stopped);
 	let socket;
 	let send;
 	const close = async () => {
@@ -77,6 +84,7 @@ export async function openFilm(folder, { width, height }) {
 		send?.("Browser.close").catch(() => {});
 		setTimeout(() => chrome.kill(), send ? 3000 : 0).unref();
 		await gone;
+		process.off("SIGINT", stopped).off("SIGTERM", stopped);
 		socket?.close();
 		try {
 			rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
@@ -129,7 +137,9 @@ export async function openFilm(folder, { width, height }) {
 		};
 		send = (method, params = {}) =>
 			new Promise((done, fail) => {
-				waiting.set(++id, { done, fail });
+				const late = setTimeout(() => fail(new Error(`Chrome has not answered for two minutes (${method}).`)), 120000).unref();
+				const settle = (finish) => (value) => (clearTimeout(late), finish(value));
+				waiting.set(++id, { done: settle(done), fail: settle(fail) });
 				socket.send(JSON.stringify({ id, method, params }));
 			});
 		const evaluate = async (expression) => {
@@ -154,7 +164,7 @@ export async function openFilm(folder, { width, height }) {
 		}
 
 		return {
-			info: await evaluate("({ duration: film.duration, fps: film.fps, scenes: film.scenes, looks: film.look })"),
+			info: await evaluate("({ duration: film.duration, fps: film.fps, scenes: film.scenes, looks: film.look, sounds: film.sounds })"),
 			problems,
 			evaluate,
 			seek: (time) => evaluate(`film.seek(${time})`),

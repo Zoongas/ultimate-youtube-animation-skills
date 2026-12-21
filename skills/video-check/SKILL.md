@@ -28,6 +28,7 @@ Exit code 1 means there's at least one error. Add `--strict` to fail on warnings
 | `slow-start` | Nothing happens in the opening |
 | `not-repeatable` | The same moment renders differently each time |
 | `page-error` | Something in the code failed |
+| `sound-missing` | A sound effect's file isn't where the film says |
 | `silent`, `too-quiet`, `too-loud`, `clipping` | Sound problems in the finished file |
 | `pixel-format`, `low-resolution`, `frame-rate`, `wrong-length` | File problems |
 

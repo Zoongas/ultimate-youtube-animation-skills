@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { align, estimate, fromCharacters, fromSubtitles, phrases, readTimings, sentences, toCues, toSrt } from "../skills/animated-video/kit/align.mjs";
 import { contrast, lint, lintFile } from "../skills/animated-video/kit/lint.mjs";
+import { soundtrack } from "../skills/animated-video/kit/sound.mjs";
 
 // Builds samples at 10 a second. `draw(time)` gives { grey, texts }.
 const film = (seconds, draw) => Array.from({ length: seconds * 10 }, (_, i) => ({ time: i / 10, texts: [], grey: moving(i), ...draw?.(i / 10, i) }));
@@ -138,4 +139,15 @@ test("writes valid subtitles", () => {
 	assert.match(srt, /^1\n00:00:00,300 --> 00:00:0\d,\d{3}\n/);
 	assert.ok(srt.split("\n").every((line) => line.length <= 42));
 	assert.deepEqual(sentences('Really? "Yes." Fine then'), ["Really?", '"Yes."', "Fine then"]);
+});
+
+test("the soundtrack waits for late sounds, joins early ones part way, and skips the rest", () => {
+	const sounds = [{ file: "early.wav", time: 1, volume: 0.5 }, { file: "late.wav", time: 5.25, volume: 1 }, { file: "after.wav", time: 9, volume: 1 }];
+	const { inputs, filter } = soundtrack({ voice: "voice.mp3", sounds, from: 4, to: 8 });
+	assert.deepEqual(inputs, ["-i", "voice.mp3", "-i", "early.wav", "-i", "late.wav"]);
+	assert.match(filter, /\[1:a\][^;]*atrim=start=4\.0000[^;]*adelay=0:/);
+	assert.match(filter, /\[2:a\][^;]*atrim=start=3\.0000[^;]*volume=0\.5,adelay=0:/);
+	assert.match(filter, /\[3:a\][^;]*atrim=start=0\.0000[^;]*adelay=1250:/);
+	assert.match(filter, /amix=inputs=3:.*atrim=end=4\.0000\[mix\]$/);
+	assert.equal(soundtrack({ sounds: [], from: 0, to: 4 }), null);
 });

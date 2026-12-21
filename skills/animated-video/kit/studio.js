@@ -154,7 +154,7 @@ export function createFilm({ fps = 30, look = "night", font = "Inter, 'Segoe UI'
 	const scenes = [];
 	let now = 0;
 
-	function buildStage(name, seconds, options) {
+	function buildStage(name, start, seconds, options) {
 		const rig = typeof (options.look ?? look) === "string" ? LOOKS[options.look ?? look] : (options.look ?? look);
 		if (!rig) throw new Error(`Unknown look in scene "${name}". Choose from: ${Object.keys(LOOKS).join(", ")}`);
 		const scene = new THREE.Scene();
@@ -197,8 +197,12 @@ export function createFilm({ fps = 30, look = "night", font = "Inter, 'Segoe UI'
 
 		const texts = [];
 		const stage = {
-			name, seconds, scene, camera, key, rim, portrait, look: rig, THREE,
+			name, start, seconds, scene, camera, key, rim, portrait, look: rig, THREE,
 			add: (...objects) => (scene.add(...objects), objects[0]),
+
+			// stage.sound("sounds/thud.wav", { at: 1.2, volume: 0.6 })
+			// sync: how far into the file the part to hear at that moment is
+			sound: (file, { at = 0, ...rest } = {}) => film.sound(file, { at: start + at, ...rest }),
 
 			// stage.text("Hello", { at: 0.5, until: 3, x: 0.5, y: 0.2, size: 0.1 })
 			// x, y: 0 to 1 across the frame. size: share of the short side.
@@ -293,7 +297,10 @@ export function createFilm({ fps = 30, look = "night", font = "Inter, 'Segoe UI'
 	}
 
 	const film = {
-		fps, look: Object.keys(LOOKS), ready: false, duration: 0, scenes: [], portrait, cues, captions: addCaptions,
+		fps, look: Object.keys(LOOKS), ready: false, duration: 0, scenes: [], sounds: [], portrait, cues, captions: addCaptions,
+
+		// A sound that belongs to the whole film, such as music. Times count from the start.
+		sound: (file, { at = 0, volume = 1, sync = 0 } = {}) => void film.sounds.push({ file, time: at - sync, volume }),
 
 		// film.scene("hook", { seconds: 4 }, (stage) => (t) => { ... })
 		// or { line: 0 } / { line: [1, 2] } to last exactly as long as those narration lines
@@ -316,8 +323,7 @@ export function createFilm({ fps = 30, look = "night", font = "Inter, 'Segoe UI'
 
 		async start() {
 			for (const scene of scenes) {
-				Object.assign(scene, buildStage(scene.name, scene.seconds, scene.options));
-				scene.stage.start = scene.start;
+				Object.assign(scene, buildStage(scene.name, scene.start, scene.seconds, scene.options));
 				scene.update = await scene.build(scene.stage);
 			}
 			await document.fonts.ready;
@@ -402,8 +408,10 @@ export function createFilm({ fps = 30, look = "night", font = "Inter, 'Segoe UI'
 		let playing = false;
 		let last = performance.now();
 		let time = 0;
+		let heard = -1;
 		const toggle = () => {
 			playing = !playing;
+			heard = time - 1 / fps;
 			voice.currentTime = time;
 			playing ? voice.play().catch(() => {}) : voice.pause();
 		};
@@ -417,6 +425,10 @@ export function createFilm({ fps = 30, look = "night", font = "Inter, 'Segoe UI'
 		(function tick(stamp) {
 			if (playing) {
 				time = (time + (stamp - last) / 1000) % film.duration;
+				for (const { file, volume } of film.sounds.filter((sound) => sound.time > heard && sound.time <= time)) {
+					Object.assign(new Audio(file), { volume: clamp(volume) }).play().catch(() => {});
+				}
+				heard = time;
 				bar.value = time;
 				draw(time);
 			}

@@ -51,6 +51,25 @@ test("renders a video with sound that passes the file check", () => {
 	rmSync(join(project, "voice.mp3"));
 });
 
+test("puts a sound effect exactly where the scene asks", () => {
+	// a tenth of a second of silence, then the part that should land on the beat
+	spawnSync("ffmpeg", ["-y", "-loglevel", "error", "-f", "lavfi", "-i", "sine=frequency=660:duration=0.3", "-af", "adelay=100", "beep.wav"], { cwd: project });
+	const code = (file) => `
+		stage.sound("${file}", { at: 0.8, sync: 0.1 });
+		const ball = stage.add(shapes.ball(1, "#ff0000"));
+		return (t) => { ball.position.x = t; stage.shoot([0, 1, 7], [0, 1, 0]); };`;
+	scene(code("beep.wav"));
+	const made = run("kit/render.mjs", ".", "--size", "320x180", "--out", "beep.mp4");
+	assert.match(made.output, /with sound/, made.output);
+	const { stderr } = spawnSync("ffmpeg", ["-hide_banner", "-i", "beep.mp4", "-af", "silencedetect=noise=-35dB:d=0.2", "-f", "null", "-"], { cwd: project, encoding: "utf8" });
+	const starts = Number(/silence_end: ([\d.]+)/.exec(stderr)[1]);
+	assert.ok(Math.abs(starts - 0.8) < 0.04, `heard at ${starts}`);
+
+	scene(code("missing.wav"));
+	assert.ok(problems().includes("sound-missing"));
+	assert.match(run("kit/render.mjs", ".", "--size", "320x180").output, /no sound file at/);
+});
+
 test("makes a thumbnail", () => {
 	const { output } = run("kit/thumb.mjs", ".", "--at", "2");
 	assert.match(output, /3840x2160/);

@@ -1,6 +1,6 @@
 // node kit/check.mjs [folder] [--file film.mp4] [--size 1920x1080] [--rate 10] [--sheet sheet.jpg] [--json report.json]
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { openFilm, options, size } from "./chrome.mjs";
@@ -35,6 +35,9 @@ try {
 			found.push({ level: "error", rule: "not-repeatable", time: sample.time, message: "The same moment looks different the second time", fix: "Something uses Math.random(), a clock, or adds to a value every frame. Work everything out from t." });
 			break;
 		}
+	}
+	for (const file of new Set(film.info.sounds.map((sound) => sound.file).filter((name) => !existsSync(join(folder, name))))) {
+		found.push({ level: "error", rule: "sound-missing", time: film.info.sounds.find((sound) => sound.file === file).time, message: `There is no sound file at ${file}`, fix: "Check the name. The path starts from the project folder." });
 	}
 	for (const problem of new Set(film.problems)) {
 		found.push({ level: "error", rule: "page-error", time: 0, message: problem.split("\n")[0], fix: "Fix this first. Part of the scene may be missing." });

@@ -3,6 +3,7 @@ import { spawn } from "node:child_process";
 import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { openFilm, options, size } from "./chrome.mjs";
+import { soundtrack } from "./sound.mjs";
 
 const flags = options({ out: "", size: "", audio: "", from: "", to: "", still: "", crf: "" });
 const folder = flags._[0] ?? ".";
@@ -21,16 +22,19 @@ try {
 		const to = Math.min(Number(flags.to ?? duration), duration);
 		const frames = Math.round((to - from) * fps);
 		const out = flags.out ?? join(folder, "film.mp4");
-		const audio = flags.audio ?? (existsSync(join(folder, "voice.mp3")) ? join(folder, "voice.mp3") : undefined);
+		const voice = flags.audio ?? (existsSync(join(folder, "voice.mp3")) ? join(folder, "voice.mp3") : undefined);
+		const sounds = film.info.sounds.map((sound) => ({ ...sound, file: join(folder, sound.file) }));
+		const lost = sounds.find(({ file }) => !existsSync(file));
+		if (lost) throw new Error(`There is no sound file at ${lost.file}`);
+		const audio = soundtrack({ voice, sounds, from, to: from + frames / fps });
 		const ffmpeg = spawn(
 			"ffmpeg",
 			[
 				"-y", "-loglevel", "error", "-f", "image2pipe", "-c:v", "mjpeg", "-framerate", String(fps), "-i", "-",
-				...(audio ? ["-ss", String(from), "-t", String(to - from), "-i", audio] : []),
+				...(audio ? [...audio.inputs, "-filter_complex", audio.filter, "-map", "0:v", "-map", "[mix]"] : []),
 				"-c:v", "libx264", "-preset", "medium", "-crf", flags.crf ?? "17", "-pix_fmt", "yuv420p",
 				"-vf", "scale=out_color_matrix=bt709:out_range=tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
-				// YouTube plays everything at about -14 LUFS, so match it instead of being turned down
-				...(audio ? ["-af", "loudnorm=I=-14:TP=-1.5:LRA=11,apad", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-t", String(frames / fps)] : []),
+				...(audio ? ["-c:a", "aac", "-b:a", "192k"] : []),
 				"-movflags", "+faststart", out,
 			],
 			{ stdio: ["pipe", "inherit", "inherit"] },
