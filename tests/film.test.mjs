@@ -80,14 +80,24 @@ test("finds unreadable, clashing and cut-off text in a real browser", () => {
 });
 
 test("finds one letter of a title crossing something bright", () => {
-	const title = (at) => `
-		stage.add(shapes.ball(0.45, "#ffffff", { at: [${at}, 1, 0], glow: 1 }));
+	// Fonts differ from one machine to the next, so measure where the first letter landed.
+	const title = (away) => `
+		const ball = stage.add(shapes.ball(0.45, "#ffffff", { at: [0, 1, 0], glow: 1 }));
 		const box = stage.add(shapes.box(1, 1, 1, "#ff0000", { at: [0, -0.4, 0] }));
-		stage.text("Seven words are easier to read", { x: 0.5, y: 0.5, size: 0.09, enter: "none" });
-		return (t) => { box.rotation.y = t; stage.shoot([0, 1, 7], [0, 1, 0]); };`;
-	scene(title(-2.55));
+		stage.text("Easier to read", { x: 0.5, y: 0.5, size: 0.09, enter: "none" });
+		return (t) => {
+			const range = document.createRange();
+			const words = [...document.querySelectorAll(".film-text")].find((element) => element.textContent.startsWith("Easier")).firstChild;
+			range.setStart(words, 0);
+			range.setEnd(words, 1);
+			const edge = Math.tan((35 / 2) * (Math.PI / 180)) * 7 * (innerWidth / innerHeight);
+			ball.position.x = ((range.getBoundingClientRect().left / innerWidth) * 2 - 1) * edge - ${away};
+			box.rotation.y = t;
+			stage.shoot([0, 1, 7], [0, 1, 0]);
+		};`;
+	scene(title(0));
 	assert.deepEqual(problems(), ["text-low-contrast"]);
-	scene(title(-3.6));
+	scene(title(0.8));
 	assert.deepEqual(problems(), []);
 });
 

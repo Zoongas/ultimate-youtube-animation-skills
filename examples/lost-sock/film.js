@@ -153,7 +153,8 @@ film.scene("goodnight", { line: 3, fade: true }, (stage) => {
 	const moon = shapes.ball(0.7, "#fff1c4", { glow: 0.25, rough: 1, clear: 0, shadow: false, at: stage.portrait ? [2.7, 3, -7] : [-6.5, 4, -7] });
 	const air = dust(60, { color: "#cfe3ff" });
 	stage.add(pile, hero, moon, air);
-	stage.text("Check behind the dryer.", { at: 0.4, x: 0.5, y: 0.17, size: 0.1 });
+	// fonts differ between computers: with a wide one this wraps instead of reaching the moon
+	stage.text("Check behind the dryer.", { at: 0.4, x: 0.5, y: 0.17, size: 0.1, width: stage.portrait ? 0.84 : 0.66 });
 	return (t) => {
 		air.at(t);
 		hero.sleep(true);
