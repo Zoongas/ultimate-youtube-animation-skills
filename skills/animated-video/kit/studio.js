@@ -161,6 +161,7 @@ export function createFilm({ fps = 30, look = "night", font = "Inter, 'Segoe UI'
 		const camera = new THREE.PerspectiveCamera(35, width / height, 0.1, 200);
 
 		// The sky meets the fog colour exactly at the horizon, so the floor has no visible edge.
+		// three.js leaves fog out of its tone mapping, so the sky has to skip it as well.
 		const [zenith, horizon] = rig.sky.map((color) => new THREE.Color(color));
 		const domeGeometry = new THREE.SphereGeometry(90, 32, 96);
 		const heights = domeGeometry.attributes.position;
@@ -169,7 +170,7 @@ export function createFilm({ fps = 30, look = "night", font = "Inter, 'Segoe UI'
 			horizon.clone().lerp(zenith, THREE.MathUtils.smoothstep(heights.getY(i), 0, 62)).toArray(shades, i * 3);
 		}
 		domeGeometry.setAttribute("color", new THREE.BufferAttribute(shades, 3));
-		scene.add(new THREE.Mesh(domeGeometry, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false })));
+		scene.add(new THREE.Mesh(domeGeometry, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false, toneMapped: false })));
 		scene.fog = new THREE.Fog(rig.sky[1], ...rig.fog);
 		scene.environment = reflections;
 		scene.environmentIntensity = rig.ambient;
