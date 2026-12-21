@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Install ffmpeg
+        run: sudo apt-get update -q && sudo apt-get install -yq ffmpeg
+      - name: Tests
+        run: node --test tests/*.test.mjs
+      - name: The example film has no problems
+        run: |
+          node skills/animated-video/kit/new.mjs /tmp/sock --from examples/lost-sock
+          cd /tmp/sock && node kit/check.mjs . --sheet sheet.jpg
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: contact-sheet
+          path: /tmp/sock/sheet.jpg
+          if-no-files-found: ignore

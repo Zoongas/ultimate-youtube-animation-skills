@@ -1,0 +1,12 @@
+{
+	"name": "zoongas-animation",
+	"description": "3D animation skills for YouTube",
+	"owner": { "name": "Zoongas", "url": "https://github.com/Zoongas" },
+	"plugins": [
+		{
+			"name": "youtube-animation",
+			"source": "./",
+			"description": "Make 3D animated YouTube videos from code, and test every one before it's posted."
+		}
+	]
+}

@@ -1,0 +1,10 @@
+{
+	"name": "youtube-animation",
+	"version": "1.0.0",
+	"description": "Make 3D animated YouTube videos from code, with every video tested for unreadable text, flashing, frozen shots and bad sound before it's posted.",
+	"author": { "name": "Zoongas", "url": "https://github.com/Zoongas" },
+	"homepage": "https://github.com/Zoongas/ultimate-youtube-animation-skills",
+	"repository": "https://github.com/Zoongas/ultimate-youtube-animation-skills",
+	"license": "MIT",
+	"keywords": ["youtube", "animation", "3d", "three.js", "video", "shorts", "thumbnail"]
+}
